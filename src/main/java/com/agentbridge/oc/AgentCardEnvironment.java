@@ -98,6 +98,12 @@ public class AgentCardEnvironment extends ManagedEnvironment {
     }
 
     @Override
+    public void onConnect(li.cil.oc.api.network.Node node) {
+        CardRegistry.refresh(this);
+        super.onConnect(node);
+    }
+
+    @Override
     public void onDisconnect(li.cil.oc.api.network.Node node) {
         CardRegistry.unregister(this);
         super.onDisconnect(node);
