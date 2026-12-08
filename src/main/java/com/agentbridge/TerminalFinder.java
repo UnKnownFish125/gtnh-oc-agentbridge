@@ -52,6 +52,22 @@ public final class TerminalFinder {
                 buffer == null ? "NONE"
                     : buffer.getClass()
                         .getName());
+        Object components = invokeNoArg(host, "installedComponents");
+        Iterable<?> iterable = asIterable(components);
+        if (iterable != null) {
+            StringBuilder names = new StringBuilder();
+            for (Object component : iterable) {
+                if (names.length() > 0) {
+                    names.append(", ");
+                }
+                names.append(
+                    component.getClass()
+                        .getName());
+            }
+            sb.append(" installed=[")
+                .append(names)
+                .append("]");
+        }
         Machine machine = MachineControl.machine(host);
         if (machine != null) {
             sb.append(" machine=")
@@ -140,7 +156,9 @@ public final class TerminalFinder {
                     }
                     String cls = value.getClass()
                         .getName();
-                    if (cls.startsWith("li.cil.oc") || value instanceof Map) {
+                    if (cls.startsWith("li.cil.oc") || value instanceof Map
+                        || value instanceof Iterable
+                        || cls.startsWith("scala.collection")) {
                         TextBuffer nested = scanCollection(value, depth - 1);
                         if (nested != null) {
                             return nested;
