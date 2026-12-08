@@ -46,10 +46,36 @@ auth {
 | GET | `/cards/<id>/screen` | 读屏：`width/height/lines[]` |
 | POST | `/cards/<id>/paste` | 打字并回车，body `{"text":"ls"}` |
 | POST | `/cards/<id>/type` | 仅打字（`\n` 自带才回车），body `{"text":"ls\n"}` |
-| POST | `/cards/<id>/keys` | 原始按键，body `{"keys":[{"char":"a","code":0,"down":true}]}` |
+| POST | `/cards/<id>/keys` | 原始按键/组合键，支持 `ctrl`/`shift`/`alt` 自动按住；`char` 可多字符（逐字符按下+抬起）。body `{"keys":[{"char":"c","code":46,"down":true,"ctrl":true}]}` |
 | POST | `/cards/<id>/reboot` | 重启机箱：stop → 1s 后 start |
 | POST | `/cards/<id>/shutdown` | 关机 |
 | POST | `/cards/<id>/poweron` | 开机 |
+
+### 按键 / 组合键（/keys）
+
+扫描码（OC/GLFW）：`lcontrol=29`、`lshift=42`、`lalt=56`、`c=46`、`s=31`、`w=17`、`a=30`、`d=32`、`q=16`、`e=18`、`enter=28`、`backspace=14`、`tab=15`、`esc=1`
+
+两种写法，效果相同：
+
+```bash
+# 1) 原始序列：先按 lcontrol，再按 c（Ctrl+C 停止程序）
+curl -s -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
+  -d '{"keys":[{"char":"\u0000","code":29,"down":true},
+               {"char":"\u0003","code":46,"down":true},
+               {"char":"\u0003","code":46,"down":false},
+               {"char":"\u0000","code":29,"down":false}]}' \
+  "$BASE/cards/$ID/keys"
+
+# 2) 自动组合键：ctrl:true 会临时按住 lcontrol，发完自动松开
+#    Ctrl+S 保存 edit、Ctrl+W 关闭编辑器、Ctrl+C 停止程序
+curl -s -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
+  -d '{"keys":[{"char":"c","code":46,"down":true,"ctrl":true}]}' \
+  "$BASE/cards/$ID/keys"
+```
+
+- `ctrl` / `shift` / `alt`：布尔值，为 true 时自动按下对应修饰键并在本次按键后释放（如果序列里已显式按下，则不会重复按）
+- `char` 超过 1 个字符时：按字符串逐字符发送 key_down + key_up（`down` 字段忽略），用于直接打一句话
+- `down` 默认 true；显式按键序列（写法 1）里记得成对发送 down/up
 
 ### 示例
 
@@ -106,7 +132,7 @@ print(a.probe())   -- 终端缓冲区诊断（定位屏幕用）
 ## 9. 构建
 
 ```
-cd /data/Minecraft/gtnh-2.9.0-work/work/agentbridge-mod
+cd agentbridge-mod
 ./gradlew build -x test
 # 产物 build/libs/agentbridge-1.0.0.jar
 ```

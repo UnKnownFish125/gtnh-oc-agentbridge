@@ -389,20 +389,68 @@ public final class BridgeHttpServer {
                 if (buffer == null) {
                     return error("no_terminal", TerminalFinder.describe(env.getHost()));
                 }
+                boolean ctrlHeld = false;
+                boolean shiftHeld = false;
+                boolean altHeld = false;
                 int count = 0;
                 for (JsonElement element : keys) {
                     JsonObject key = element.getAsJsonObject();
                     String text = key.has("char") ? key.get("char")
                         .getAsString() : "";
-                    if (text.isEmpty()) {
-                        continue;
-                    }
-                    char c = text.charAt(0);
-                    int code = key.has("code") ? key.get("code")
-                        .getAsInt() : MachineControl.keyCode(c);
                     boolean down = !key.has("down") || key.get("down")
                         .getAsBoolean();
+                    int code = key.has("code") ? key.get("code")
+                        .getAsInt() : -1;
+
+                    // Multi-character payload: type each character as its own key_down/key_up pair.
+                    if (text.length() > 1) {
+                        for (int i = 0; i < text.length(); i++) {
+                            char typed = text.charAt(i);
+                            int typedCode = code >= 0 ? code : MachineControl.keyCode(typed);
+                            MachineControl.sendKey(env.getHost(), typed, typedCode, true);
+                            MachineControl.sendKey(env.getHost(), typed, typedCode, false);
+                            count += 2;
+                        }
+                        continue;
+                    }
+
+                    char c = text.isEmpty() ? '\u0000' : text.charAt(0);
+                    if (code < 0) {
+                        code = MachineControl.keyCode(c);
+                    }
+                    // Track explicit modifier presses so auto-modifier handling does not repeat them.
+                    if (code == 29) {
+                        ctrlHeld = down;
+                    } else if (code == 42) {
+                        shiftHeld = down;
+                    } else if (code == 56) {
+                        altHeld = down;
+                    }
+
+                    boolean autoCtrl = wants(key, "ctrl") && !ctrlHeld;
+                    boolean autoShift = wants(key, "shift") && !shiftHeld;
+                    boolean autoAlt = wants(key, "alt") && !altHeld;
+                    if (autoCtrl) {
+                        MachineControl.sendKey(env.getHost(), '\u0000', 29, true);
+                    }
+                    if (autoShift) {
+                        MachineControl.sendKey(env.getHost(), '\u0000', 42, true);
+                    }
+                    if (autoAlt) {
+                        MachineControl.sendKey(env.getHost(), '\u0000', 56, true);
+                    }
+
                     MachineControl.sendKey(env.getHost(), c, code, down);
+
+                    if (autoAlt) {
+                        MachineControl.sendKey(env.getHost(), '\u0000', 56, false);
+                    }
+                    if (autoShift) {
+                        MachineControl.sendKey(env.getHost(), '\u0000', 42, false);
+                    }
+                    if (autoCtrl) {
+                        MachineControl.sendKey(env.getHost(), '\u0000', 29, false);
+                    }
                     count++;
                 }
                 JsonObject json = ok("keys sent");
@@ -410,6 +458,11 @@ public final class BridgeHttpServer {
                 return json;
             }
         }, 15000);
+    }
+
+    private static boolean wants(JsonObject key, String name) {
+        return key.has(name) && key.get(name)
+            .getAsBoolean();
     }
 
     private static int keyCode(char c) {
