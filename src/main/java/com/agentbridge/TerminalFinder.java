@@ -162,22 +162,15 @@ public final class TerminalFinder {
         if (object instanceof Iterable) {
             return (Iterable<?>) object;
         }
-        final Method hasNext;
-        final Method next;
-        try {
-            hasNext = object.getClass()
-                .getMethod("hasNext");
-            next = object.getClass()
-                .getMethod("next");
-        } catch (Throwable t) {
-            return null;
-        }
         final Object iterator;
         try {
             iterator = object.getClass()
                 .getMethod("iterator")
                 .invoke(object);
         } catch (Throwable t) {
+            return null;
+        }
+        if (iterator == null) {
             return null;
         }
         return new Iterable<Object>() {
@@ -189,7 +182,9 @@ public final class TerminalFinder {
                     @Override
                     public boolean hasNext() {
                         try {
-                            return (Boolean) hasNext.invoke(iterator);
+                            return (Boolean) iterator.getClass()
+                                .getMethod("hasNext")
+                                .invoke(iterator);
                         } catch (Throwable t) {
                             return false;
                         }
@@ -198,7 +193,9 @@ public final class TerminalFinder {
                     @Override
                     public Object next() {
                         try {
-                            return next.invoke(iterator);
+                            return iterator.getClass()
+                                .getMethod("next")
+                                .invoke(iterator);
                         } catch (Throwable t) {
                             throw new java.util.NoSuchElementException();
                         }

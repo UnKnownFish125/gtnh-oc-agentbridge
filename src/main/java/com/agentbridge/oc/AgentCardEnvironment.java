@@ -10,7 +10,6 @@ import li.cil.oc.api.machine.Arguments;
 import li.cil.oc.api.machine.Callback;
 import li.cil.oc.api.machine.Context;
 import li.cil.oc.api.network.EnvironmentHost;
-import li.cil.oc.api.network.SimpleComponent;
 import li.cil.oc.api.network.Visibility;
 import li.cil.oc.api.prefab.ManagedEnvironment;
 
@@ -19,7 +18,7 @@ import li.cil.oc.api.prefab.ManagedEnvironment;
  *
  * Visible from Lua as component.agent. The actual agent-facing API is the local HTTP bridge.
  */
-public class AgentCardEnvironment extends ManagedEnvironment implements SimpleComponent {
+public class AgentCardEnvironment extends ManagedEnvironment {
 
     private static final String NBT_ROOT = "agentbridge";
 
@@ -72,11 +71,6 @@ public class AgentCardEnvironment extends ManagedEnvironment implements SimpleCo
     public String getHostType() {
         return host.getClass()
             .getSimpleName();
-    }
-
-    @Override
-    public String getComponentName() {
-        return "agent";
     }
 
     @Override
