@@ -107,12 +107,13 @@ public final class MachineControl {
         if (machine == null || text == null) {
             return false;
         }
+        String keyboard = keyboardAddress(machine);
         try {
             Method signal = machine.getClass()
                 .getMethod("signal", String.class, Object[].class);
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
-                signal.invoke(machine, "key_down", new Object[] { Character.valueOf(c), Integer.valueOf(keyCode(c)) });
+                signal.invoke(machine, "key_down", eventArgs(keyboard, Character.valueOf(c), Integer.valueOf(keyCode(c))));
             }
             return true;
         } catch (Throwable t) {
@@ -121,15 +122,48 @@ public final class MachineControl {
         }
     }
 
+    private static Object[] eventArgs(String sourceAddress, Object... values) {
+        if (sourceAddress == null) {
+            return values;
+        }
+        Object[] args = new Object[values.length + 1];
+        args[0] = sourceAddress;
+        System.arraycopy(values, 0, args, 1, values.length);
+        return args;
+    }
+
+    private static String keyboardAddress(Object machine) {
+        try {
+            Object components = machine.getClass()
+                .getMethod("components")
+                .invoke(machine);
+            if (components instanceof java.util.Map) {
+                for (Object entryObject : ((java.util.Map<?, ?>) components).entrySet()) {
+                    java.util.Map.Entry<?, ?> entry = (java.util.Map.Entry<?, ?>) entryObject;
+                    if ("keyboard".equals(entry.getValue())) {
+                        return String.valueOf(entry.getKey());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // no keyboard component
+        }
+        return null;
+    }
+
     public static boolean sendKey(EnvironmentHost host, char c, int code, boolean down) {
         Object machine = machine(host);
         if (machine == null) {
             return false;
         }
+        String keyboard = keyboardAddress(machine);
         try {
             Method signal = machine.getClass()
                 .getMethod("signal", String.class, Object[].class);
-            signal.invoke(machine, down ? "key_down" : "key_up", new Object[] { Character.valueOf(c), Integer.valueOf(code) });
+            signal.invoke(
+                machine,
+                down ? "key_down" : "key_up",
+                eventArgs(keyboard, Character.valueOf(c), Integer.valueOf(code)));
             return true;
         } catch (Throwable t) {
             AgentBridge.LOG.warn("Failed to inject key into machine", t);
