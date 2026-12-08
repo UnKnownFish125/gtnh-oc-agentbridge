@@ -51,8 +51,21 @@ public class ItemAgentCard extends Item {
         lines.add(EnumChatFormatting.GRAY + "外部 agent 即可通过本机 HTTP 接口访问终端与电源管理。");
         if (advanced) {
             lines.add(EnumChatFormatting.GOLD + "外部接口: " + EnumChatFormatting.WHITE + AgentBridge.bind + ":" + AgentBridge.port);
-            lines.add(EnumChatFormatting.GOLD + "token: " + EnumChatFormatting.WHITE + AgentBridge.token);
-            lines.add(EnumChatFormatting.GOLD + "Lua: " + EnumChatFormatting.WHITE + "component.agent.id() / probe()");
+            String cardId = null;
+            String cardToken = null;
+            net.minecraft.nbt.NBTTagCompound tag = stack.stackTagCompound;
+            if (tag != null && tag.hasKey("agentbridge")) {
+                net.minecraft.nbt.NBTTagCompound data = tag.getCompoundTag("agentbridge");
+                cardId = data.hasKey("id") ? data.getString("id") : null;
+                cardToken = data.hasKey("token") ? data.getString("token") : null;
+            }
+            if (cardToken != null) {
+                lines.add(EnumChatFormatting.GOLD + "card id: " + EnumChatFormatting.WHITE + cardId);
+                lines.add(EnumChatFormatting.GOLD + "card token: " + EnumChatFormatting.WHITE + cardToken);
+            } else {
+                lines.add(EnumChatFormatting.DARK_GRAY + "card id/token: 插入 OC 后生成");
+            }
+            lines.add(EnumChatFormatting.GOLD + "Lua: " + EnumChatFormatting.WHITE + "component.agent.id() / token() / probe()");
             lines.add(EnumChatFormatting.GOLD + "接口: " + EnumChatFormatting.WHITE + "GET /cards, /screen; POST /reboot, /paste");
         } else {
             lines.add(EnumChatFormatting.DARK_GRAY + "按住 Shift 查看接口信息");

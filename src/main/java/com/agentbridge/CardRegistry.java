@@ -19,6 +19,7 @@ public final class CardRegistry {
 
     private CardRegistry() {}
 
+    /** Fallback id used only if a card item has no stored id. */
     public static String makeId(EnvironmentHost host) {
         int dim = host.world() == null ? Integer.MIN_VALUE : host.world().provider.dimensionId;
         int x = (int) Math.floor(host.xPosition());
@@ -26,11 +27,7 @@ public final class CardRegistry {
         int z = (int) Math.floor(host.zPosition());
         String type = host.getClass()
             .getSimpleName();
-        String base = type + "@" + dim + ":" + x + "," + y + "," + z;
-        if (!CARDS.containsKey(base)) {
-            return base;
-        }
-        return base + "#" + Integer.toHexString(System.identityHashCode(host));
+        return type + "@" + dim + ":" + x + "," + y + "," + z;
     }
 
     public static void register(AgentCardEnvironment env) {

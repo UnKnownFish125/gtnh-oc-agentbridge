@@ -121,10 +121,11 @@ public final class BridgeHttpServer {
     }
 
     private static Response route(Request request) {
-        if (!isAuthorized(request)) {
-            return json(401, error("unauthorized", "missing or invalid token"));
-        }
+        boolean globalAuth = isAuthorized(request);
         if ("/".equals(request.path) || "/help".equals(request.path)) {
+            if (!globalAuth) {
+                return json(401, error("unauthorized", "missing or invalid token"));
+            }
             JsonObject info = new JsonObject();
             info.addProperty("name", AgentBridge.NAME);
             info.addProperty("version", AgentBridge.VERSION);
@@ -148,11 +149,17 @@ public final class BridgeHttpServer {
             return json(404, error("not_found", request.path));
         }
         if (parts.length == 1) {
+            if (!globalAuth) {
+                return json(401, error("unauthorized", "missing or invalid token"));
+            }
             return json(200, listCards());
         }
         AgentCardEnvironment env = CardRegistry.find(parts[1]);
         if (env == null) {
             return json(404, error("unknown_card", parts[1]));
+        }
+        if (!globalAuth && !isCardAuthorized(request, env)) {
+            return json(401, error("unauthorized", "missing or invalid card token"));
         }
         if (parts.length == 2) {
             return json(200, status(env));
@@ -238,6 +245,7 @@ public final class BridgeHttpServer {
     private static JsonObject status(AgentCardEnvironment env) {
         JsonObject json = new JsonObject();
         json.addProperty("id", env.getCardId());
+        json.addProperty("token", env.getCardToken());
         json.addProperty("hostType", env.getHostType());
         try {
             int dim = env.getHost()
@@ -417,6 +425,21 @@ public final class BridgeHttpServer {
 
     private static String bodyText(Request request) {
         return request.bodyText();
+    }
+
+    private static boolean isCardAuthorized(Request request, AgentCardEnvironment env) {
+        String token = env.getCardToken();
+        if (token == null || token.isEmpty()) {
+            return false;
+        }
+        String auth = request.headers.get("authorization");
+        if (auth != null && auth.equals("Bearer " + token)) {
+            return true;
+        }
+        if (token.equals(request.headers.get("x-card-token"))) {
+            return true;
+        }
+        return token.equals(request.query.get("token"));
     }
 
     private static boolean isAuthorized(Request request) {

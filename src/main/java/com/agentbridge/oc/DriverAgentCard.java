@@ -28,7 +28,7 @@ public class DriverAgentCard implements HostAware {
 
     @Override
     public ManagedEnvironment createEnvironment(ItemStack stack, EnvironmentHost host) {
-        return new AgentCardEnvironment(host);
+        return new AgentCardEnvironment(host, stack);
     }
 
     @Override
@@ -38,7 +38,8 @@ public class DriverAgentCard implements HostAware {
 
     @Override
     public int tier(ItemStack stack) {
-        return 3;
+        // Tier 1 so it fits the card slots of T1+ computer cases.
+        return 1;
     }
 
     @Override
