@@ -20,40 +20,59 @@ import li.cil.oc.api.prefab.ManagedEnvironment;
  */
 public class AgentCardEnvironment extends ManagedEnvironment {
 
-    private static final String NBT_ROOT = "agentbridge";
+    private static final String TAG_ID = "agentbridgeCardId";
+    private static final String TAG_TOKEN = "agentbridgeCardToken";
 
     private final EnvironmentHost host;
-    private final String cardId;
-    private final String cardToken;
+    private String cardId;
+    private String cardToken;
 
     public AgentCardEnvironment(EnvironmentHost host, net.minecraft.item.ItemStack stack) {
         this.host = host;
-        net.minecraft.nbt.NBTTagCompound tag = stack.stackTagCompound;
-        if (tag == null) {
-            tag = new net.minecraft.nbt.NBTTagCompound();
-            stack.stackTagCompound = tag;
-        }
-        net.minecraft.nbt.NBTTagCompound data = tag.getCompoundTag(NBT_ROOT);
         java.util.Random random = new java.util.Random();
-        if (!data.hasKey("id")) {
-            data.setString("id", Long.toHexString(random.nextLong()));
-        }
-        if (!data.hasKey("token")) {
-            StringBuilder token = new StringBuilder();
-            for (int i = 0; i < 32; i++) {
-                token.append("0123456789abcdef".charAt(random.nextInt(16)));
+        String id = null;
+        String token = null;
+        net.minecraft.nbt.NBTTagCompound stackTag = stack.stackTagCompound;
+        if (stackTag != null) {
+            if (stackTag.hasKey(TAG_ID)) {
+                id = stackTag.getString(TAG_ID);
             }
-            data.setString("token", token.toString());
+            if (stackTag.hasKey(TAG_TOKEN)) {
+                token = stackTag.getString(TAG_TOKEN);
+            }
         }
-        tag.setTag(NBT_ROOT, data);
-        this.cardId = data.getString("id");
-        this.cardToken = data.getString("token");
+        if (id == null || id.isEmpty()) {
+            id = Long.toHexString(random.nextLong());
+        }
+        if (token == null || token.isEmpty()) {
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < 32; i++) {
+                builder.append("0123456789abcdef".charAt(random.nextInt(16)));
+            }
+            token = builder.toString();
+        }
+        this.cardId = id;
+        this.cardToken = token;
+        if (stackTag == null) {
+            stackTag = new net.minecraft.nbt.NBTTagCompound();
+            stack.stackTagCompound = stackTag;
+        }
+        stackTag.setString(TAG_ID, cardId);
+        stackTag.setString(TAG_TOKEN, cardToken);
         setNode(
             li.cil.oc.api.API.network
                 .newNode(this, Visibility.Network)
                 .withComponent("agent")
                 .create());
         CardRegistry.register(this);
+    }
+
+    private void writeState(net.minecraft.nbt.NBTTagCompound nbt) {
+        if (nbt == null) {
+            return;
+        }
+        nbt.setString(TAG_ID, cardId);
+        nbt.setString(TAG_TOKEN, cardToken);
     }
 
     public String getCardId() {
@@ -85,10 +104,22 @@ public class AgentCardEnvironment extends ManagedEnvironment {
     }
 
     @Override
-    public void load(NBTTagCompound nbt) {}
+    public void load(NBTTagCompound nbt) {
+        if (nbt != null && nbt.hasKey(TAG_ID) && nbt.hasKey(TAG_TOKEN)) {
+            String storedId = nbt.getString(TAG_ID);
+            String storedToken = nbt.getString(TAG_TOKEN);
+            if (storedId != null && !storedId.isEmpty() && storedToken != null && !storedToken.isEmpty()) {
+                this.cardId = storedId;
+                this.cardToken = storedToken;
+                CardRegistry.refresh(this);
+            }
+        }
+    }
 
     @Override
-    public void save(NBTTagCompound nbt) {}
+    public void save(NBTTagCompound nbt) {
+        writeState(nbt);
+    }
 
     @Callback(doc = "function():string -- card id used by the external HTTP bridge")
     public Object[] id(Context context, Arguments args) {

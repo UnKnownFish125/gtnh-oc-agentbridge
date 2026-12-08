@@ -37,6 +37,78 @@ public final class TerminalFinder {
         if (buffer != null) {
             return buffer;
         }
+        buffer = findNearbyScreen(host);
+        if (buffer != null) {
+            return buffer;
+        }
+        return null;
+    }
+
+    /** Find an attached Screen block / TerminalServer buffer near the host. */
+    private static TextBuffer findNearbyScreen(EnvironmentHost host) {
+        Machine machine = MachineControl.machine(host);
+        java.util.Set<String> addresses = new java.util.HashSet<String>();
+        if (machine != null && machine.components() != null) {
+            for (java.util.Map.Entry<String, String> entry : machine.components()
+                .entrySet()) {
+                String name = entry.getValue();
+                if ("screen".equals(name) || "terminal".equals(name)) {
+                    addresses.add(entry.getKey());
+                }
+            }
+        }
+        int cx = (int) Math.floor(host.xPosition());
+        int cy = (int) Math.floor(host.yPosition());
+        int cz = (int) Math.floor(host.zPosition());
+        TextBuffer fallback = null;
+        for (int dy = -8; dy <= 8; dy++) {
+            for (int dx = -24; dx <= 24; dx++) {
+                for (int dz = -24; dz <= 24; dz++) {
+                    try {
+                        net.minecraft.tileentity.TileEntity tile = host.world()
+                            .getTileEntity(cx + dx, cy + dy, cz + dz);
+                        if (tile == null) {
+                            continue;
+                        }
+                        TextBuffer candidate = asTextBuffer(tile);
+                        if (candidate == null) {
+                            continue;
+                        }
+                        String address = nodeAddress(tile);
+                        if (address != null && addresses.contains(address)) {
+                            return candidate;
+                        }
+                        if (fallback == null) {
+                            fallback = candidate;
+                        }
+                    } catch (Throwable ignored) {
+                        // unloaded chunk etc.
+                    }
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private static TextBuffer asTextBuffer(Object object) {
+        if (object instanceof TextBuffer) {
+            return (TextBuffer) object;
+        }
+        Object buffer = invokeNoArg(object, "buffer");
+        if (buffer instanceof TextBuffer) {
+            return (TextBuffer) buffer;
+        }
+        return null;
+    }
+
+    private static String nodeAddress(Object object) {
+        Object node = invokeNoArg(object, "node");
+        if (node != null) {
+            Object address = invokeNoArg(node, "address");
+            if (address instanceof String) {
+                return (String) address;
+            }
+        }
         return null;
     }
 

@@ -35,6 +35,16 @@ public final class CardRegistry {
         AgentBridge.LOG.info("Agent card registered: {} ({})", env.getCardId(), env.getHostType());
     }
 
+    public static void refresh(AgentCardEnvironment env) {
+        for (java.util.Map.Entry<String, AgentCardEnvironment> entry : CARDS.entrySet()) {
+            if (entry.getValue() == env) {
+                CARDS.remove(entry.getKey());
+                break;
+            }
+        }
+        CARDS.put(env.getCardId(), env);
+    }
+
     public static void unregister(AgentCardEnvironment env) {
         CARDS.remove(env.getCardId());
         AgentBridge.LOG.info("Agent card removed: {}", env.getCardId());

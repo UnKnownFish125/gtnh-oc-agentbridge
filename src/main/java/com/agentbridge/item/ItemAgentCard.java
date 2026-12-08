@@ -54,10 +54,13 @@ public class ItemAgentCard extends Item {
             String cardId = null;
             String cardToken = null;
             net.minecraft.nbt.NBTTagCompound tag = stack.stackTagCompound;
-            if (tag != null && tag.hasKey("agentbridge")) {
-                net.minecraft.nbt.NBTTagCompound data = tag.getCompoundTag("agentbridge");
-                cardId = data.hasKey("id") ? data.getString("id") : null;
-                cardToken = data.hasKey("token") ? data.getString("token") : null;
+            if (tag != null) {
+                if (tag.hasKey("agentbridgeCardId")) {
+                    cardId = tag.getString("agentbridgeCardId");
+                }
+                if (tag.hasKey("agentbridgeCardToken")) {
+                    cardToken = tag.getString("agentbridgeCardToken");
+                }
             }
             if (cardToken != null) {
                 lines.add(EnumChatFormatting.GOLD + "card id: " + EnumChatFormatting.WHITE + cardId);
