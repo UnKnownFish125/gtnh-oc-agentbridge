@@ -47,8 +47,15 @@ public class ItemAgentCard extends Item {
     @SuppressWarnings({ "unchecked", "rawtypes" })
     @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced) {
-        lines.add(EnumChatFormatting.GRAY + "外部接口: " + AgentBridge.bind + ":" + AgentBridge.port);
-        lines.add(EnumChatFormatting.DARK_GRAY + "token: " + AgentBridge.token);
-        lines.add(EnumChatFormatting.DARK_GRAY + "插入 OC 机箱 / 机器人的卡槽");
+        lines.add(EnumChatFormatting.GRAY + "插入 OC 机箱 / 机器人的卡槽，");
+        lines.add(EnumChatFormatting.GRAY + "外部 agent 即可通过本机 HTTP 接口访问终端与电源管理。");
+        if (advanced) {
+            lines.add(EnumChatFormatting.GOLD + "外部接口: " + EnumChatFormatting.WHITE + AgentBridge.bind + ":" + AgentBridge.port);
+            lines.add(EnumChatFormatting.GOLD + "token: " + EnumChatFormatting.WHITE + AgentBridge.token);
+            lines.add(EnumChatFormatting.GOLD + "Lua: " + EnumChatFormatting.WHITE + "component.agent.id() / probe()");
+            lines.add(EnumChatFormatting.GOLD + "接口: " + EnumChatFormatting.WHITE + "GET /cards, /screen; POST /reboot, /paste");
+        } else {
+            lines.add(EnumChatFormatting.DARK_GRAY + "按住 Shift 查看接口信息");
+        }
     }
 }
