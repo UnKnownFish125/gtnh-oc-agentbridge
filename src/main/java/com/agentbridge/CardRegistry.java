@@ -46,8 +46,11 @@ public final class CardRegistry {
     }
 
     public static void unregister(AgentCardEnvironment env) {
-        CARDS.remove(env.getCardId());
-        AgentBridge.LOG.info("Agent card removed: {}", env.getCardId());
+        // Only remove the mapping if it still points at this instance; a newer environment
+        // for the same card item may already have replaced it (chunk reload cycles).
+        if (CARDS.remove(env.getCardId(), env)) {
+            AgentBridge.LOG.info("Agent card removed: {}", env.getCardId());
+        }
     }
 
     public static AgentCardEnvironment find(String id) {
