@@ -1,0 +1,21 @@
+{
+  "modListVersion": 2,
+  "modList": [
+    {
+      "modid": "${modId}",
+      "name": "${modName}",
+      "description": "OC Agent Bridge: insert the wireless interface card into an OpenComputers machine to expose its terminal and power management over a local HTTP endpoint for external agents.",
+      "version": "${modVersion}",
+      "mcversion": "${minecraftVersion}",
+      "url": "",
+      "updateUrl": "",
+      "authorList": [
+        "LazyFish"
+      ],
+      "credits": "",
+      "logoFile": "assets/agentbridge/icon.png",
+      "screenshots": [],
+      "parent": ""
+    }
+  ]
+}
