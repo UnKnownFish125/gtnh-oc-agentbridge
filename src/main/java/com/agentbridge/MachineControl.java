@@ -98,6 +98,61 @@ public final class MachineControl {
         return json;
     }
 
+    /**
+     * Feed text into the machine as key_down signals (same events the keyboard component
+     * produces for a player). This bypasses the keyboard's player-usable check.
+     */
+    public static boolean typeText(EnvironmentHost host, String text) {
+        Object machine = machine(host);
+        if (machine == null || text == null) {
+            return false;
+        }
+        try {
+            Method signal = machine.getClass()
+                .getMethod("signal", String.class, Object[].class);
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                signal.invoke(machine, "key_down", new Object[] { Character.valueOf(c), Integer.valueOf(keyCode(c)) });
+            }
+            return true;
+        } catch (Throwable t) {
+            AgentBridge.LOG.warn("Failed to inject keys into machine", t);
+            return false;
+        }
+    }
+
+    public static boolean sendKey(EnvironmentHost host, char c, int code, boolean down) {
+        Object machine = machine(host);
+        if (machine == null) {
+            return false;
+        }
+        try {
+            Method signal = machine.getClass()
+                .getMethod("signal", String.class, Object[].class);
+            signal.invoke(machine, down ? "key_down" : "key_up", new Object[] { Character.valueOf(c), Integer.valueOf(code) });
+            return true;
+        } catch (Throwable t) {
+            AgentBridge.LOG.warn("Failed to inject key into machine", t);
+            return false;
+        }
+    }
+
+    public static int keyCode(char c) {
+        if (c == '\n' || c == '\r') {
+            return 28;
+        }
+        if (c == '\b') {
+            return 14;
+        }
+        if (c == '\t') {
+            return 15;
+        }
+        if (c == 27) {
+            return 1;
+        }
+        return 0;
+    }
+
     public static EntityPlayer fakePlayer(EnvironmentHost host) {
         try {
             if (host.world() instanceof WorldServer) {

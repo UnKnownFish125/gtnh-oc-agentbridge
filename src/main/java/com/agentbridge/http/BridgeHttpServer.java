@@ -210,12 +210,12 @@ public final class BridgeHttpServer {
                     return json(200, screen(env));
                 case "paste": {
                     if (!"POST".equals(request.method)) return json(405, error("method", "POST required"));
-                    String text = bodyText(request);
+                    String text = jsonText(bodyText(request));
                     return json(200, paste(env, text));
                 }
                 case "type": {
                     if (!"POST".equals(request.method)) return json(405, error("method", "POST required"));
-                    String text = bodyText(request);
+                    String text = jsonText(bodyText(request));
                     return json(200, type(env, text));
                 }
                 case "keys": {
@@ -328,10 +328,8 @@ public final class BridgeHttpServer {
                 if (buffer == null) {
                     return error("no_terminal", TerminalFinder.describe(env.getHost()));
                 }
-                net.minecraft.entity.player.EntityPlayer player = MachineControl.fakePlayer(env.getHost());
-                buffer.clipboard(text, player);
-                buffer.keyDown('\n', 28, player);
-                buffer.keyUp('\n', 28, player);
+                MachineControl.typeText(env.getHost(), text);
+                MachineControl.typeText(env.getHost(), "\n");
                 JsonObject json = ok("pasted");
                 json.addProperty("length", text.length());
                 return json;
@@ -348,13 +346,7 @@ public final class BridgeHttpServer {
                 if (buffer == null) {
                     return error("no_terminal", TerminalFinder.describe(env.getHost()));
                 }
-                net.minecraft.entity.player.EntityPlayer player = MachineControl.fakePlayer(env.getHost());
-                for (int i = 0; i < text.length(); i++) {
-                    char c = text.charAt(i);
-                    int code = keyCode(c);
-                    buffer.keyDown(c, code, player);
-                    buffer.keyUp(c, code, player);
-                }
+                MachineControl.typeText(env.getHost(), text);
                 JsonObject json = ok("typed");
                 json.addProperty("length", text.length());
                 return json;
@@ -379,7 +371,6 @@ public final class BridgeHttpServer {
                 if (buffer == null) {
                     return error("no_terminal", TerminalFinder.describe(env.getHost()));
                 }
-                net.minecraft.entity.player.EntityPlayer player = MachineControl.fakePlayer(env.getHost());
                 int count = 0;
                 for (JsonElement element : keys) {
                     JsonObject key = element.getAsJsonObject();
@@ -390,14 +381,10 @@ public final class BridgeHttpServer {
                     }
                     char c = text.charAt(0);
                     int code = key.has("code") ? key.get("code")
-                        .getAsInt() : keyCode(c);
+                        .getAsInt() : MachineControl.keyCode(c);
                     boolean down = !key.has("down") || key.get("down")
                         .getAsBoolean();
-                    if (down) {
-                        buffer.keyDown(c, code, player);
-                    } else {
-                        buffer.keyUp(c, code, player);
-                    }
+                    MachineControl.sendKey(env.getHost(), c, code, down);
                     count++;
                 }
                 JsonObject json = ok("keys sent");
@@ -425,6 +412,28 @@ public final class BridgeHttpServer {
 
     private static String bodyText(Request request) {
         return request.bodyText();
+    }
+
+    /** Accept either {"text":"..."} or a raw text body. */
+    private static String jsonText(String body) {
+        if (body == null) {
+            return "";
+        }
+        String trimmed = body.trim();
+        if (!trimmed.startsWith("{")) {
+            return body;
+        }
+        try {
+            JsonObject object = new JsonParser().parse(trimmed)
+                .getAsJsonObject();
+            if (object.has("text")) {
+                return object.get("text")
+                    .getAsString();
+            }
+        } catch (Throwable ignored) {
+            // fall through to raw text
+        }
+        return body;
     }
 
     private static boolean isCardAuthorized(Request request, AgentCardEnvironment env) {
