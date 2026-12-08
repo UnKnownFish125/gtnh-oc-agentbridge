@@ -242,7 +242,25 @@ public final class BridgeHttpServer {
         return result;
     }
 
-    private static JsonObject status(AgentCardEnvironment env) {
+    private static JsonObject status(final AgentCardEnvironment env) {
+        try {
+            return ServerTasks.callOnServer(new Callable<JsonObject>() {
+
+                @Override
+                public JsonObject call() {
+                    return buildStatus(env);
+                }
+            }, 8000);
+        } catch (Throwable t) {
+            AgentBridge.LOG.warn("Failed to build card status", t);
+            JsonObject json = new JsonObject();
+            json.addProperty("id", env.getCardId());
+            json.addProperty("error", "status_failed");
+            return json;
+        }
+    }
+
+    private static JsonObject buildStatus(AgentCardEnvironment env) {
         JsonObject json = new JsonObject();
         json.addProperty("id", env.getCardId());
         json.addProperty("token", env.getCardToken());

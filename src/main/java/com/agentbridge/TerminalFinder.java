@@ -65,8 +65,15 @@ public final class TerminalFinder {
             for (int dx = -24; dx <= 24; dx++) {
                 for (int dz = -24; dz <= 24; dz++) {
                     try {
+                        int tx = cx + dx;
+                        int ty = cy + dy;
+                        int tz = cz + dz;
+                        if (!host.world()
+                            .blockExists(tx, ty, tz)) {
+                            continue;
+                        }
                         net.minecraft.tileentity.TileEntity tile = host.world()
-                            .getTileEntity(cx + dx, cy + dy, cz + dz);
+                            .getTileEntity(tx, ty, tz);
                         if (tile == null) {
                             continue;
                         }
